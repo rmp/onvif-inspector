@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "onvif-inspector"
+version = "0.1.0"
+description = "Cross-platform CLI tool for inspecting network cameras via ONVIF"
+requires-python = ">=3.9"
+dependencies = [
+    "requests>=2.28.0",
+    "rich>=13.0.0",
+    "click>=8.1.0",
+    "urllib3>=2.0.0",
+]
+
+[project.scripts]
+onvif-inspector = "onvif_inspector.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["onvif_inspector"]
