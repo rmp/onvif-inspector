@@ -50,6 +50,7 @@ class MediaProfile:
     rtsp_test: Optional[StreamTest] = None
     snapshot_url: Optional[str] = None
     snapshot_test: Optional[StreamTest] = None
+    source: str = "onvif"  # "onvif" or "probe"
 
     @property
     def resolution(self) -> Optional[str]:

@@ -221,8 +221,9 @@ def _render_profile(mp: MediaProfile, verbose: bool) -> None:
 
     config_str = "  ·  ".join(config_parts) if config_parts else "[dim]no encoder config[/]"
 
+    source_tag = "  [dim][RTSP probe][/]" if mp.source == "probe" else f"  [dim](token: {mp.token})[/]"
     console.print()
-    console.print(f"  [bold]{mp.name}[/]  [dim](token: {mp.token})[/]")
+    console.print(f"  [bold]{mp.name}[/]{source_tag}")
     console.print(f"  Config: {config_str}")
 
     # RTSP URL

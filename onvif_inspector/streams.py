@@ -371,16 +371,16 @@ def probe_fallback_rtsp(
     username: str = "",
     password: str = "",
     timeout: float = 5.0,
-) -> list[StreamTest]:
-    """Try common RTSP paths when ONVIF is not available."""
-    found: list[StreamTest] = []
+    max_results: int = 0,
+) -> list[tuple[StreamTest, str]]:
+    """Try common RTSP paths. Returns (StreamTest, label) pairs for working/auth-required streams."""
+    found: list[tuple[StreamTest, str]] = []
     for path, label in FALLBACK_RTSP_PATHS:
         url = f"rtsp://{host}:{port}{path}"
         result = test_rtsp(url, username, password, timeout=timeout)
         if result.working or result.error == "Authentication required":
-            result.codec = result.codec or label
-            found.append(result)
-        if len(found) >= 5:  # stop after finding a few
+            found.append((result, label))
+        if max_results and len(found) >= max_results:
             break
     return found
 

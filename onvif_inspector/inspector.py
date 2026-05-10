@@ -212,11 +212,32 @@ def inspect(
         for mp in report.profiles:
             if mp.rtsp_url:
                 mp.rtsp_test = test_rtsp(mp.rtsp_url, username, password, timeout=timeout)
-                if not mp.rtsp_test.working and mp.rtsp_url != _orig_url(mp.rtsp_url, ip):
-                    # Also try with reported host in case IP replacement broke it
-                    pass
             if mp.snapshot_url:
                 mp.snapshot_test = test_http(mp.snapshot_url, username, password, timeout=8.0)
+
+    # -----------------------------------------------------------------------
+    # 9b. Probe common RTSP paths for streams not reported by ONVIF
+    # -----------------------------------------------------------------------
+    if test_streams:
+        existing_paths = {urlparse(p.rtsp_url).path for p in report.profiles if p.rtsp_url}
+        probe_results = probe_fallback_rtsp(ip, 554, username, password, timeout=min(timeout, 5.0))
+        for i, (stream_test, label) in enumerate(probe_results):
+            path = urlparse(stream_test.url).path
+            if path not in existing_paths:
+                mp = MediaProfile(
+                    token=f"probe_{i}",
+                    name=label,
+                    rtsp_url=stream_test.url,
+                    rtsp_test=stream_test,
+                    video_codec=stream_test.codec,
+                    width=stream_test.width,
+                    height=stream_test.height,
+                    framerate=stream_test.framerate,
+                    has_audio=stream_test.has_audio,
+                    audio_codec=stream_test.audio_codec,
+                    source="probe",
+                )
+                report.profiles.append(mp)
 
     # -----------------------------------------------------------------------
     # 10. PTZ nodes
@@ -435,19 +456,21 @@ def _fallback_rtsp_profiles(
     password: str,
     timeout: float,
 ) -> list[MediaProfile]:
-    found = probe_fallback_rtsp(ip, 554, username, password, timeout=min(timeout, 5.0))
+    found = probe_fallback_rtsp(ip, 554, username, password, timeout=min(timeout, 5.0), max_results=5)
     profiles = []
-    for i, stream_test in enumerate(found):
+    for i, (stream_test, label) in enumerate(found):
         mp = MediaProfile(
             token=f"fallback_{i}",
-            name=f"Discovered stream {i + 1}",
+            name=label,
             rtsp_url=stream_test.url,
             rtsp_test=stream_test,
-            codec=stream_test.codec,
+            video_codec=stream_test.codec,
             width=stream_test.width,
             height=stream_test.height,
             framerate=stream_test.framerate,
             has_audio=stream_test.has_audio,
+            audio_codec=stream_test.audio_codec,
+            source="probe",
         )
         profiles.append(mp)
     return profiles
